@@ -1,0 +1,21 @@
+package auth;
+
+/** Application operations checked by AuthorizationService. */
+public enum Permission {
+    DASHBOARD_OPERATIONAL_METRICS,
+    DASHBOARD_FINANCIAL_METRICS,
+    CUSTOMER_VIEW,
+    CUSTOMER_CREATE,
+    CUSTOMER_UPDATE,
+    CUSTOMER_DELETE,
+    ORDER_VIEW,
+    ORDER_CREATE,
+    ORDER_UPDATE,
+    ORDER_DELETE,
+    PROCESSING_OPERATE,
+    BILLING_VIEW,
+    BILLING_PAYMENT_UPDATE,
+    REPORTS_VIEW,
+    USER_MANAGEMENT,
+    ADMIN_SETTINGS
+}

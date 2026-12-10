@@ -1,0 +1,305 @@
+package laundry.shop.management.system;
+
+import auth.SessionGuard;
+import auth.AuthorizationService;
+import auth.Permission;
+import auth.UserSession;
+import database.DBconnection;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ *
+ * @author Red
+ */
+public class ReportsForm extends javax.swing.JFrame {
+
+    private final UserSession session;
+
+    public ReportsForm() {
+        this(null);
+    }
+
+    public ReportsForm(UserSession session) {
+        this.session = session;
+        if (!SessionGuard.requireValidSession(session, this)) {
+            return;
+        }
+        if (!AuthorizationService.requirePermission(session, Permission.REPORTS_VIEW, this)) {
+            this.dispose();
+            new DashboardForm(session).setVisible(true);
+            return;
+        }
+        initComponents();
+        loadReport();
+        loadSummary();
+    }
+
+    public UserSession getSession() {
+        return session;
+    }
+
+    private void loadReport() {
+        if (!AuthorizationService.requirePermission(session, Permission.REPORTS_VIEW, this)) return;
+        try {
+            Connection conn = DBconnection.getConnection();
+            if (conn == null) return;
+
+            DefaultTableModel model = (DefaultTableModel) reportTable.getModel();
+            model.setRowCount(0);
+
+            String sql = "SELECT id, customer_name, service, weight, total_amount, status, payment_status, DATE(created_at) as order_date FROM orders ORDER BY id DESC";
+            PreparedStatement pst = conn.prepareStatement(sql);
+            ResultSet rs = pst.executeQuery();
+
+            while (rs.next()) {
+                model.addRow(new Object[]{
+                    rs.getInt("id"),
+                    rs.getString("customer_name"),
+                    rs.getString("service"),
+                    rs.getDouble("weight") + " kg",
+                    "Php " + rs.getDouble("total_amount"),
+                    rs.getString("status"),
+                    rs.getString("payment_status"),
+                    rs.getString("order_date")
+                });
+            }
+
+            rs.close();
+            pst.close();
+            conn.close();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error loading report: " + e.getMessage());
+        }
+    }
+
+    private void loadSummary() {
+        if (!AuthorizationService.requirePermission(session, Permission.REPORTS_VIEW, this)) return;
+        try {
+            Connection conn = DBconnection.getConnection();
+            if (conn == null) return;
+
+            // Total orders
+            PreparedStatement pst = conn.prepareStatement("SELECT COUNT(*) FROM orders");
+            ResultSet rs = pst.executeQuery();
+            if (rs.next()) totalOrders.setText(String.valueOf(rs.getInt(1)));
+
+            // Total income (paid)
+            pst = conn.prepareStatement("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE payment_status = 'Paid'");
+            rs = pst.executeQuery();
+            if (rs.next()) totalIncome.setText("Php " + rs.getDouble(1));
+
+            // Unpaid
+            pst = conn.prepareStatement("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE payment_status = 'Unpaid'");
+            rs = pst.executeQuery();
+            if (rs.next()) totalUnpaid.setText("Php " + rs.getDouble(1));
+
+            rs.close();
+            pst.close();
+            conn.close();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jPanel2 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        back = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        reportTable = new javax.swing.JTable();
+        jLabel2 = new javax.swing.JLabel();
+        totalOrders = new javax.swing.JTextField();
+        jLabel3 = new javax.swing.JLabel();
+        totalIncome = new javax.swing.JTextField();
+        jLabel4 = new javax.swing.JLabel();
+        totalUnpaid = new javax.swing.JTextField();
+        refreshBtn = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jPanel1.setBackground(new java.awt.Color(204, 255, 204));
+
+        jPanel2.setBackground(new java.awt.Color(153, 255, 153));
+
+        jLabel1.setFont(new java.awt.Font("Tahoma", 1, 24));
+        jLabel1.setText("REPORTS");
+
+        back.setFont(new java.awt.Font("Tahoma", 1, 10));
+        back.setText("back");
+        back.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                backActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addComponent(back)
+                .addGap(200, 200, 200)
+                .addComponent(jLabel1)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(back)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jLabel1)))
+                .addContainerGap(20, Short.MAX_VALUE))
+        );
+
+        reportTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {},
+            new String [] {"ID", "CUSTOMER", "SERVICE", "WEIGHT", "TOTAL", "STATUS", "PAYMENT", "DATE"}
+        ) {
+            boolean[] canEdit = new boolean [] {false, false, false, false, false, false, false, false};
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane1.setViewportView(reportTable);
+
+        jLabel2.setFont(new java.awt.Font("Tahoma", 1, 11));
+        jLabel2.setText("TOTAL ORDERS :");
+
+        totalOrders.setEditable(false);
+        totalOrders.setFont(new java.awt.Font("Tahoma", 1, 11));
+
+        jLabel3.setFont(new java.awt.Font("Tahoma", 1, 11));
+        jLabel3.setText("TOTAL INCOME (PAID) :");
+
+        totalIncome.setEditable(false);
+        totalIncome.setFont(new java.awt.Font("Tahoma", 1, 11));
+
+        jLabel4.setFont(new java.awt.Font("Tahoma", 1, 11));
+        jLabel4.setText("TOTAL UNPAID :");
+
+        totalUnpaid.setEditable(false);
+        totalUnpaid.setFont(new java.awt.Font("Tahoma", 1, 11));
+
+        refreshBtn.setFont(new java.awt.Font("Tahoma", 1, 11));
+        refreshBtn.setText("REFRESH");
+        refreshBtn.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                refreshBtnActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 750, Short.MAX_VALUE)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addComponent(jLabel2)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(totalOrders, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(30, 30, 30)
+                        .addComponent(jLabel3)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(totalIncome, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(30, 30, 30)
+                        .addComponent(jLabel4)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(totalUnpaid, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(refreshBtn)))
+                .addContainerGap())
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2)
+                    .addComponent(totalOrders, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel3)
+                    .addComponent(totalIncome, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel4)
+                    .addComponent(totalUnpaid, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(refreshBtn))
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 350, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+
+        pack();
+        setLocationRelativeTo(null);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void backActionPerformed(java.awt.event.ActionEvent evt) {
+        DashboardForm next = new DashboardForm(session);
+        next.setVisible(true);
+        this.dispose();
+    }
+
+    private void refreshBtnActionPerformed(java.awt.event.ActionEvent evt) {
+        if (!AuthorizationService.requirePermission(session, Permission.REPORTS_VIEW, this)) return;
+        loadReport();
+        loadSummary();
+    }
+
+    public static void main(String args[]) {
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | javax.swing.UnsupportedLookAndFeelException ex) {
+            java.util.logging.Logger.getLogger(ReportsForm.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        }
+
+        java.awt.EventQueue.invokeLater(new Runnable() {
+            public void run() {
+                SessionGuard.openLogin();
+            }
+        });
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton back;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JButton refreshBtn;
+    private javax.swing.JTable reportTable;
+    private javax.swing.JTextField totalIncome;
+    private javax.swing.JTextField totalOrders;
+    private javax.swing.JTextField totalUnpaid;
+    // End of variables declaration//GEN-END:variables
+}
